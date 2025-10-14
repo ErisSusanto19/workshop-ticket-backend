@@ -8,7 +8,7 @@ type User struct {
 	Email     string    `json:"email" gorm:"size:100;unique;not null"`
 	Password  string    `json:"-" gorm:"not null"`
 	RoleID    uint      `json:"roleId"`
-	Role      string    `json:"role"`
+	Role      Role      `json:"role" gorm:"foreignKey:RoleID"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
