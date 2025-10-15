@@ -71,7 +71,7 @@ func main() {
 
 	DB = config.ConnectDatabase()
 
-	DB.AutoMigrate(&model.Role{}, &model.User{}, &model.Workshop{})
+	DB.AutoMigrate(&model.Role{}, &model.User{}, &model.Workshop{}, &model.Order{}, &model.OrderItem{})
 
 	seedInitialData(DB)
 
