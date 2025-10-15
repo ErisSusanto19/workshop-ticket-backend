@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/ErisSusanto19/workshop-ticket/api"
 	"github.com/ErisSusanto19/workshop-ticket/config"
@@ -11,12 +12,13 @@ import (
 	"github.com/ErisSusanto19/workshop-ticket/service"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
 
 var DB *gorm.DB
 
-func seedRoles(db *gorm.DB) {
+func seedInitialData(db *gorm.DB) {
 	roles := []model.Role{
 		{Name: "ADMIN"},
 		{Name: "MEMBER"},
@@ -33,6 +35,32 @@ func seedRoles(db *gorm.DB) {
 			log.Printf("Seeded role: %s", role.Name)
 		}
 	}
+
+	var adminUser model.User
+	if err := db.Where("email = ?", "admin@workshop.com").First(&adminUser).Error; err == gorm.ErrRecordNotFound {
+		var adminRole model.Role
+		if err := db.Where("name = ?", "ADMIN").First(&adminRole).Error; err != nil {
+			log.Fatalf("Could not find ADMIN role to seeds admin user: %v", err)
+			return
+		}
+
+		adminPassword := os.Getenv("ADMIN_DEFAULT_PASSWORD")
+		if adminPassword == "" {
+			adminPassword = "password123"
+		}
+
+		passwordHash, _ := bcrypt.GenerateFromPassword([]byte(adminPassword), bcrypt.DefaultCost)
+
+		adminUser := model.User{
+			Name:     "Admin User",
+			Email:    "admin@workshop.com",
+			Password: string(passwordHash),
+			RoleID:   adminRole.ID,
+		}
+
+		db.Create(&adminUser)
+		log.Printf("Seeded admin user: %s", adminUser.Email)
+	}
 }
 
 func main() {
@@ -43,23 +71,31 @@ func main() {
 
 	DB = config.ConnectDatabase()
 
-	DB.AutoMigrate(&model.Role{}, &model.User{})
+	DB.AutoMigrate(&model.Role{}, &model.User{}, &model.Workshop{})
 
-	seedRoles(DB)
+	seedInitialData(DB)
 
 	userRepository := repository.NewUserRepository(DB)
-
 	userService := service.NewUserService(userRepository)
-
 	userHandler := api.NewUserHandler(userService)
 
-	router := gin.Default()
+	workshopRepository := repository.NewWorkshopRepository(DB)
+	workshopService := service.NewWorkshopService(workshopRepository)
+	workshopHandler := api.NewWorkshopHandler(workshopService)
 
+	router := gin.Default()
 	apiV1 := router.Group("/api/v1")
 
 	apiV1.POST("/users/register", userHandler.RegisterUser)
 	apiV1.POST("/users/login", userHandler.LoginUser)
 	apiV1.GET("/profile", api.AuthMiddleware(), userHandler.ProfileUser)
+
+	apiV1.GET("/workshops", api.AuthMiddleware(), workshopHandler.GetAllWorkshops)
+	apiV1.GET("/workshops/:id", api.AuthMiddleware(), workshopHandler.GetWorkshopeByID)
+
+	apiV1.POST("workshops", api.AuthMiddleware(), api.RequireRole("ADMIN"), workshopHandler.CreateWorkshop)
+	apiV1.PUT("workshops/:id", api.AuthMiddleware(), api.RequireRole("ADMIN"), workshopHandler.UpdateWorkshop)
+	apiV1.DELETE("workshops/:id", api.AuthMiddleware(), api.RequireRole("ADMIN"), workshopHandler.DeleteWorkshop)
 
 	router.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
