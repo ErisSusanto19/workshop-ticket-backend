@@ -3,9 +3,12 @@ package service
 import (
 	"errors"
 	"log"
+	"os"
+	"time"
 
 	"github.com/ErisSusanto19/workshop-ticket/model"
 	"github.com/ErisSusanto19/workshop-ticket/repository"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
 )
@@ -17,8 +20,15 @@ type RegisterUserInput struct {
 	Password string
 }
 
+type LoginUserInput struct {
+	Email    string
+	Password string
+}
+
 type UserService interface {
-	RegisterInput(input RegisterUserInput) (model.User, error)
+	RegisterUser(input RegisterUserInput) (model.User, error)
+	LoginUser(input LoginUserInput) (string, error)
+	GetUserProfile(id uint) (model.User, error)
 }
 
 type userServiceImpl struct {
@@ -29,7 +39,7 @@ func NewUserService(userRepo repository.UserRepository) UserService {
 	return &userServiceImpl{userRepo}
 }
 
-func (s *userServiceImpl) RegisterInput(input RegisterUserInput) (model.User, error) {
+func (s *userServiceImpl) RegisterUser(input RegisterUserInput) (model.User, error) {
 	_, err := s.userRepository.FindByEmail(input.Email)
 	if err != nil {
 		if err != gorm.ErrRecordNotFound {
@@ -72,4 +82,43 @@ func (s *userServiceImpl) RegisterInput(input RegisterUserInput) (model.User, er
 	}
 
 	return completeUser, nil
+}
+
+func (s *userServiceImpl) LoginUser(input LoginUserInput) (string, error) {
+	user, err := s.userRepository.FindByEmail(input.Email)
+	if err != nil {
+		return "", errors.New("Invalid email or password")
+	}
+
+	err = bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(input.Password))
+	if err != nil {
+		return "", errors.New("Invalid email or password")
+	}
+
+	claims := jwt.MapClaims{
+		"user_id": user.ID,
+		"role":    user.Role.Name,
+		"exp":     time.Now().Add(time.Hour * 24).Unix(),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	secretKey := os.Getenv("JWT_SECRET_KEY")
+
+	signedToken, err := token.SignedString([]byte(secretKey))
+	if err != nil {
+		log.Printf("Error signing token: %v", err)
+		return "", errors.New("Internal server error on token generation")
+	}
+
+	return signedToken, nil
+}
+
+func (r *userServiceImpl) GetUserProfile(id uint) (model.User, error) {
+	user, err := r.userRepository.FindByID(id)
+	if err != nil {
+		return user, errors.New("User not found")
+	}
+
+	return user, nil
 }
