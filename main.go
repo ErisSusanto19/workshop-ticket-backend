@@ -58,6 +58,8 @@ func main() {
 	apiV1 := router.Group("/api/v1")
 
 	apiV1.POST("/users/register", userHandler.RegisterUser)
+	apiV1.POST("/users/login", userHandler.LoginUser)
+	apiV1.GET("/profile", api.AuthMiddleware(), userHandler.ProfileUser)
 
 	router.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{

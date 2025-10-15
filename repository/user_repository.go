@@ -10,6 +10,7 @@ type UserRepository interface {
 	Save(user model.User) (model.User, error)
 	FindByEmail(email string) (model.User, error)
 	FindRoleByName(roleName string) (model.Role, error)
+	FindByID(id uint) (model.User, error)
 }
 
 // userRepositoryImpl adalah implementasi konkret dari UserRepository
@@ -51,4 +52,14 @@ func (r *userRepositoryImpl) FindRoleByName(roleName string) (model.Role, error)
 	}
 
 	return role, nil
+}
+
+func (r *userRepositoryImpl) FindByID(id uint) (model.User, error) {
+	var user model.User
+	err := r.db.Where("id = ?", id).Preload("Role").First(&user).Error
+	if err != nil {
+		return user, err
+	}
+
+	return user, nil
 }
