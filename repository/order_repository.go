@@ -24,7 +24,7 @@ func NewOrderRepository(db *gorm.DB) OrderRepository {
 
 // Methods of implementation
 func (r *orderRepositoryImpl) CreateOrder(tx *gorm.DB, order model.Order) (model.Order, error) {
-	err := r.db.Create(&order).Error
+	err := tx.Create(&order).Error
 	if err != nil {
 		return model.Order{}, err
 	}
@@ -33,7 +33,7 @@ func (r *orderRepositoryImpl) CreateOrder(tx *gorm.DB, order model.Order) (model
 }
 
 func (r *orderRepositoryImpl) CreateOrderItem(tx *gorm.DB, item model.OrderItem) (model.OrderItem, error) {
-	err := r.db.Create(&item).Error
+	err := tx.Create(&item).Error
 	if err != nil {
 		return model.OrderItem{}, err
 	}

@@ -1,7 +1,9 @@
 package service
 
 import (
+	// "encoding/json"
 	"errors"
+	// "fmt"
 	"log"
 
 	"github.com/ErisSusanto19/workshop-ticket/model"
@@ -46,7 +48,10 @@ func (s *orderServiceImpl) GetUserOrders(userID uint) ([]model.Order, error) {
 
 func (s *orderServiceImpl) CreateOrder(input CreateOrderInput) (model.Order, error) {
 	var newOrder model.Order
-	var totalAmount float64 = 0
+	var totalAmount int = 0
+
+	// b, _ := json.MarshalIndent(input, "", "  ")
+	// fmt.Println("===> CreateOrder input:", string(b))
 
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var orderItems []model.OrderItem
@@ -54,7 +59,6 @@ func (s *orderServiceImpl) CreateOrder(input CreateOrderInput) (model.Order, err
 
 		for _, item := range input.Items {
 			var workshop model.Workshop
-			var subtotal float64 = 0
 
 			err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&workshop, item.WorkshopID).Error
 			if err != nil {
@@ -67,13 +71,12 @@ func (s *orderServiceImpl) CreateOrder(input CreateOrderInput) (model.Order, err
 
 			workshop.Quota -= item.Quantity
 			workshopsToUpdate = append(workshopsToUpdate, workshop)
-			subtotal = workshop.Price * float64(item.Quantity)
-			totalAmount += subtotal
+			totalAmount += int(workshop.Price) * item.Quantity
 
 			orderItems = append(orderItems, model.OrderItem{
-				WorkshopId: workshop.ID,
-				Quantity:   uint(item.Quantity),
-				Price:      workshop.Price,
+				WorkshopID: workshop.ID,
+				Quantity:   item.Quantity,
+				Price:      int(workshop.Price),
 			})
 		}
 
@@ -89,7 +92,7 @@ func (s *orderServiceImpl) CreateOrder(input CreateOrderInput) (model.Order, err
 		}
 
 		for i := range orderItems {
-			orderItems[i].OrderID = order.ID
+			orderItems[i].OrderID = createdOrder.ID
 			_, err := s.orderRepository.CreateOrderItem(tx, orderItems[i])
 			if err != nil {
 				return err

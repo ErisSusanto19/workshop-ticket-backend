@@ -83,6 +83,10 @@ func main() {
 	workshopService := service.NewWorkshopService(workshopRepository)
 	workshopHandler := api.NewWorkshopHandler(workshopService)
 
+	orderRepository := repository.NewOrderRepository(DB)
+	orderService := service.NewOrderService(orderRepository, workshopRepository, DB)
+	orderHandler := api.NewOrderHandler(orderService)
+
 	router := gin.Default()
 	apiV1 := router.Group("/api/v1")
 
@@ -96,6 +100,9 @@ func main() {
 	apiV1.POST("workshops", api.AuthMiddleware(), api.RequireRole("ADMIN"), workshopHandler.CreateWorkshop)
 	apiV1.PUT("workshops/:id", api.AuthMiddleware(), api.RequireRole("ADMIN"), workshopHandler.UpdateWorkshop)
 	apiV1.DELETE("workshops/:id", api.AuthMiddleware(), api.RequireRole("ADMIN"), workshopHandler.DeleteWorkshop)
+
+	apiV1.POST("/orders", api.AuthMiddleware(), api.RequireRole("MEMBER"), orderHandler.CreateOrder)
+	apiV1.GET("/orders", api.AuthMiddleware(), orderHandler.GetUserOrders)
 
 	router.GET("/ping", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
