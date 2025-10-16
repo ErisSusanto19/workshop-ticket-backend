@@ -5,6 +5,7 @@ import (
 	"gorm.io/gorm"
 )
 
+// Interface
 type WorkshopRepository interface {
 	Save(workshop model.Workshop) (model.Workshop, error)
 	FindAll() ([]model.Workshop, error)
@@ -13,14 +14,17 @@ type WorkshopRepository interface {
 	Delete(id uint) error
 }
 
+// Implementation
 type workshopRepositoryImpl struct {
 	db *gorm.DB
 }
 
+// Constructor of implementation
 func NewWorkshopRepository(db *gorm.DB) WorkshopRepository {
 	return &workshopRepositoryImpl{db: db}
 }
 
+// Methods of implementation
 func (r *workshopRepositoryImpl) Save(workshop model.Workshop) (model.Workshop, error) {
 	err := r.db.Create(&workshop).Error
 	if err != nil {

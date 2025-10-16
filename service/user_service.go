@@ -25,20 +25,24 @@ type LoginUserInput struct {
 	Password string
 }
 
+// Interface
 type UserService interface {
 	RegisterUser(input RegisterUserInput) (model.User, error)
 	LoginUser(input LoginUserInput) (string, error)
 	GetUserProfile(id uint) (model.User, error)
 }
 
+// Implementation
 type userServiceImpl struct {
 	userRepository repository.UserRepository
 }
 
+// Constructor of implementation
 func NewUserService(userRepo repository.UserRepository) UserService {
 	return &userServiceImpl{userRepo}
 }
 
+// Methods of implementation
 func (s *userServiceImpl) RegisterUser(input RegisterUserInput) (model.User, error) {
 	_, err := s.userRepository.FindByEmail(input.Email)
 	if err != nil {
