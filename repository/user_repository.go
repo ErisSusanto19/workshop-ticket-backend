@@ -23,6 +23,7 @@ func NewUserRepository(db *gorm.DB) UserRepository {
 	return &userRepositoryImpl{db}
 }
 
+// Method-method dari implementasi
 func (r *userRepositoryImpl) Save(user model.User) (model.User, error) {
 	err := r.db.Create(&user).Error
 	if err != nil {

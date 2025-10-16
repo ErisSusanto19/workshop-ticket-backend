@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 )
 
+// DTO service layer
 type CreateWorkshopInput struct {
 	Name        string
 	Description string
@@ -27,6 +28,7 @@ type UpdateWorkshopInput struct {
 	EndTime     *time.Time `json:"endTime"`
 }
 
+// Interface
 type WorkshopService interface {
 	CreateWorkshop(input CreateWorkshopInput) (model.Workshop, error)
 	GetAllWorkshops() ([]model.Workshop, error)
@@ -35,14 +37,17 @@ type WorkshopService interface {
 	DeleteteWorkshop(id uint) error
 }
 
+// Implementation
 type workshopServiceImpl struct {
 	workshopRepository repository.WorkshopRepository
 }
 
+// Constructor of implentation
 func NewWorkshopService(workshopRepository repository.WorkshopRepository) WorkshopService {
 	return &workshopServiceImpl{workshopRepository: workshopRepository}
 }
 
+// Methods of implementation
 func (s *workshopServiceImpl) CreateWorkshop(input CreateWorkshopInput) (model.Workshop, error) {
 	workshop := model.Workshop{
 		Name:        input.Name,
